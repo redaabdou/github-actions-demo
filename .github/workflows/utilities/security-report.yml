@@ -1,0 +1,127 @@
+name: Security Report
+
+on:
+
+  schedule:
+
+    - cron: '0 0 * * 1'  # Run every Monday at midnight
+
+  workflow_dispatch:
+
+jobs:
+
+  security-report:
+
+    name: Generate Security Report
+
+    runs-on: ubuntu-latest
+
+    
+
+    steps:
+
+      - name: Checkout code
+
+        uses: actions/checkout@v4
+
+      
+
+      - name: Setup Node.js
+
+        uses: actions/setup-node@v4
+
+        with:
+
+          node-version: '20'
+
+          cache: 'npm'
+
+      
+
+      - name: Install dependencies
+
+        run: npm ci
+
+      
+
+      - name: Run npm audit
+
+        run: npm audit --json > npm-audit.json || true
+
+      
+
+      - name: Generate security report
+
+        run: |
+
+          echo "# Security Report" > SECURITY-REPORT.md
+
+          echo "" >> SECURITY-REPORT.md
+
+          echo "Generated on: $(date)" >> SECURITY-REPORT.md
+
+          echo "" >> SECURITY-REPORT.md
+
+          
+
+          echo "## npm Audit Summary" >> SECURITY-REPORT.md
+
+          echo "" >> SECURITY-REPORT.md
+
+          echo '```' >> SECURITY-REPORT.md
+
+          npm audit --audit-level=low || true
+
+          npm audit --audit-level=low >> SECURITY-REPORT.md 2>&1 || true
+
+          echo '```' >> SECURITY-REPORT.md
+
+          echo "" >> SECURITY-REPORT.md
+
+          
+
+          echo "## Dependabot Alerts" >> SECURITY-REPORT.md
+
+          echo "" >> SECURITY-REPORT.md
+
+          echo "Check the [Security tab](https://github.com/${{ github.repository }}/security/dependabot) for Dependabot alerts." >> SECURITY-REPORT.md
+
+          echo "" >> SECURITY-REPORT.md
+
+          
+
+          echo "## CodeQL Analysis" >> SECURITY-REPORT.md
+
+          echo "" >> SECURITY-REPORT.md
+
+          echo "Check the [Security tab](https://github.com/${{ github.repository }}/security/code-scanning) for CodeQL analysis results." >> SECURITY-REPORT.md
+
+      
+
+      - name: Upload security report
+
+        uses: actions/upload-artifact@v4
+
+        with:
+
+          name: security-report
+
+          path: SECURITY-REPORT.md
+
+          retention-days: 90
+
+      
+
+      - name: Create issue with report
+
+        uses: peter-evans/create-issue-from-file@v4
+
+        with:
+
+          title: Weekly Security Report
+
+          content-filepath: ./SECURITY-REPORT.md
+
+          labels: security, report
+
+          assignees: ${{ github.repository_owner }}

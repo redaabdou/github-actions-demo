@@ -1,0 +1,81 @@
+name: Node.js Setup
+
+on:
+
+  push:
+
+    branches: [ main ]
+
+  workflow_dispatch:
+
+jobs:
+
+  node-example:
+
+    runs-on: ubuntu-latest
+
+    
+
+    steps:
+
+      - name: Checkout code
+
+        uses: actions/checkout@v4
+
+      
+
+      - name: Setup Node.js
+
+        uses: actions/setup-node@v4
+
+        with:
+
+          node-version: '20'
+
+      
+
+      - name: Show Node.js version
+
+        run: |
+
+          node --version
+
+          npm --version
+
+      
+
+      - name: Create package.json
+
+        run: |
+
+          echo '{
+
+            "name": "github-actions-demo",
+
+            "version": "1.0.0",
+
+            "description": "Demo for GitHub Actions",
+
+            "scripts": {
+
+              "test": "echo \"Success: no tests specified\""
+
+            }
+
+          }' > package.json
+
+      
+
+      - name: Install dependencies
+
+        run: npm install lodash
+
+      
+
+      - name: Run a Node.js script
+
+        run: |
+
+          echo 'const _ = require("lodash"); console.log(_.capitalize("hello github actions"));' > script.js
+
+          node script.js

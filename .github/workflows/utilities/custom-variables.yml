@@ -1,0 +1,71 @@
+name: Custom Environment Variables
+
+on:
+
+  workflow_dispatch:
+
+# Workflow-level environment variables
+
+env:
+
+  WORKFLOW_VAR: "This is a workflow-level variable"
+
+  ENVIRONMENT: "development"
+
+jobs:
+
+  env-example:
+
+    runs-on: ubuntu-latest
+
+    
+
+    # Job-level environment variables
+
+    env:
+
+      JOB_VAR: "This is a job-level variable"
+
+      LOG_LEVEL: "debug"
+
+    
+
+    steps:
+
+      - name: Step with environment variables
+
+        # Step-level environment variables
+
+        env:
+
+          STEP_VAR: "This is a step-level variable"
+
+          MESSAGE: "Hello from GitHub Actions"
+
+        run: |
+
+          echo "WORKFLOW_VAR: $WORKFLOW_VAR"
+
+          echo "JOB_VAR: $JOB_VAR"
+
+          echo "STEP_VAR: $STEP_VAR"
+
+          echo "ENVIRONMENT: $ENVIRONMENT"
+
+          echo "LOG_LEVEL: $LOG_LEVEL"
+
+          echo "MESSAGE: $MESSAGE"
+
+      
+
+      - name: Another step
+
+        run: |
+
+          echo "WORKFLOW_VAR: $WORKFLOW_VAR"
+
+          echo "JOB_VAR: $JOB_VAR"
+
+          # STEP_VAR is not available here
+
+          echo "STEP_VAR: $STEP_VAR"

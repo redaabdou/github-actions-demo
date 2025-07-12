@@ -1,0 +1,55 @@
+name: Marketplace Action Example
+
+on:
+
+  workflow_dispatch:
+
+jobs:
+
+  notify:
+
+    runs-on: ubuntu-latest
+
+    
+
+    steps:
+
+      - name: Checkout code
+
+        uses: actions/checkout@v4
+
+      
+
+      - name: Get current time
+
+        uses: josStorer/get-current-time@v2
+
+        id: current-time
+
+        with:
+
+          format: 'YYYY-MM-DD HH:mm:ss'
+
+          utcOffset: '+00:00'
+
+      
+
+      - name: Show current time
+
+        run: echo "Current time is ${{ steps.current-time.outputs.time }}"
+
+      
+
+      - name: Create issue
+
+        uses: JasonEtco/create-an-issue@v2
+
+        env:
+
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+        with:
+
+          filename: .github/ISSUE_TEMPLATE.md
+
+          update_existing: true

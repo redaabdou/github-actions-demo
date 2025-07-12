@@ -1,0 +1,69 @@
+name: Container Scanning
+
+on:
+
+  push:
+
+    branches: [ main ]
+
+    paths:
+
+      - 'Dockerfile'
+
+      - 'package*.json'
+
+      - 'index.js'
+
+  pull_request:
+
+    branches: [ main ]
+
+    paths:
+
+      - 'Dockerfile'
+
+      - 'package*.json'
+
+      - 'index.js'
+
+jobs:
+
+  build-and-scan:
+
+    name: Build and Scan Container
+
+    runs-on: ubuntu-latest
+
+    
+
+    steps:
+
+      - name: Checkout code
+
+        uses: actions/checkout@v4
+
+      
+
+      - name: Build container image
+
+        run: docker build -t github-actions-demo:${{ github.sha }} .
+
+      
+
+      - name: Run Trivy vulnerability scanner
+
+        uses: aquasecurity/trivy-action@master
+
+        with:
+
+          image-ref: 'github-actions-demo:${{ github.sha }}'
+
+          format: 'table'
+
+          exit-code: '1'
+
+          ignore-unfixed: true
+
+          vuln-type: 'os,library'
+
+          severity: 'CRITICAL,HIGH'

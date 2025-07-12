@@ -1,0 +1,98 @@
+name: Hello World
+
+on:
+
+  push:
+
+    branches: [ main ]
+
+  pull_request:
+
+    branches: [ main ]
+
+  workflow_dispatch:
+
+jobs:
+
+  hello:
+
+    runs-on: ubuntu-latest
+
+    
+
+    steps:
+
+      - name: Say Hello
+
+        run: echo "Hello, GitHub Actions!"
+
+      
+
+      - name: Show Workflow Information
+
+        run: |
+
+          echo "Repository: ${{ github.repository }}"
+
+          echo "Branch: ${{ github.ref }}"
+
+          echo "Triggered by: ${{ github.actor }}"
+
+          echo "Event: ${{ github.event_name }}"
+
+      
+
+      - name: Show Date
+
+        run: date
+
+        
+
+      - name: List Files
+
+        run: ls -la
+
+      
+
+      - name: Check Disk Space
+
+        run: df -h
+
+      
+
+      - name: Check Memory
+
+        run: free -h
+
+      
+
+      - name: Check Environment Variables
+
+        run: env | sort
+
+
+
+      - name: This step will always run
+
+        if: always()
+
+        run: echo "This step runs even if previous steps fail"
+        
+
+
+      - name: This step may fail
+
+        id: may-fail
+
+        continue-on-error: true
+
+        run: exit 1
+
+  
+
+      - name: This step runs only if the previous step failed
+
+        if: steps.may-fail.outcome == 'failure'
+
+        run: echo "The previous step failed"
+

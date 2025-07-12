@@ -1,0 +1,117 @@
+name: Reusable Build Workflow
+
+on:
+
+  workflow_call:
+
+    inputs:
+
+      node-version:
+
+        required: false
+
+        default: '20'
+
+        type: string
+
+      run-tests:
+
+        required: false
+
+        default: true
+
+        type: boolean
+
+    outputs:
+
+      build-result:
+
+        description: "Result of the build"
+
+        value: ${{ jobs.build.outputs.result }}
+
+jobs:
+
+  build:
+
+    name: Build
+
+    runs-on: ubuntu-latest
+
+    outputs:
+
+      result: ${{ steps.set-result.outputs.result }}
+
+    
+
+    steps:
+
+      - name: Checkout code
+
+        uses: actions/checkout@v4
+
+      
+
+      - name: Setup Node.js
+
+        uses: actions/setup-node@v4
+
+        with:
+
+          node-version: ${{ inputs.node-version }}
+
+          cache: 'npm'
+
+      
+
+      - name: Install dependencies
+
+        run: npm ci
+
+      
+
+      - name: Run linting
+
+        run: npm run lint
+
+      
+
+      - name: Run tests
+
+        if: inputs.run-tests
+
+        run: npm test
+
+      
+
+      - name: Build
+
+        run: |
+
+          mkdir -p build
+
+          cp package.json build/
+
+          cp package-lock.json build/
+
+          cp index.js build/
+
+      
+
+      - name: Upload build artifact
+
+        uses: actions/upload-artifact@v4
+
+        with:
+
+          name: app-build
+
+          path: build/
+
+      
+
+      - name: Set result output
+
+        id: set-result
+
+        run: echo "result=success" >> $GITHUB_OUTPUT

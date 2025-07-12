@@ -1,0 +1,73 @@
+name: Call Reusable Workflow
+
+on:
+
+  workflow_dispatch:
+
+    inputs:
+
+      node-version:
+
+        description: 'Node.js version'
+
+        required: false
+
+        default: '20'
+
+        type: string
+
+jobs:
+
+  call-build:
+
+    name: Call Build Workflow
+
+    uses: ./.github/workflows/reusable-build.yml
+
+    with:
+
+      node-version: ${{ github.event.inputs.node-version }}
+
+      run-tests: true
+
+  
+
+  deploy:
+
+    name: Deploy
+
+    needs: call-build
+
+    if: needs.call-build.outputs.build-result == 'success'
+
+    runs-on: ubuntu-latest
+
+    
+
+    steps:
+
+      - name: Download build artifact
+
+        uses: actions/download-artifact@v4
+
+        with:
+
+          name: app-build
+
+          path: build
+
+      
+
+      - name: Show build files
+
+        run: ls -la build
+
+      
+
+      - name: Deploy (simulated)
+
+        run: |
+
+          echo "Deploying build..."
+
+          echo "Deployment successful!"

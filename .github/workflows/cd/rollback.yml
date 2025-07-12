@@ -1,0 +1,171 @@
+name: Rollback Deployment
+
+on:
+
+  workflow_dispatch:
+
+    inputs:
+
+      environment:
+
+        description: 'Environment to rollback'
+
+        required: true
+
+        type: choice
+
+        options:
+
+          - staging
+
+          - production
+
+      version:
+
+        description: 'Version to rollback to'
+
+        required: true
+
+jobs:
+
+  rollback:
+
+    name: Rollback ${{ github.event.inputs.environment }}
+
+    runs-on: ubuntu-latest
+
+    environment: ${{ github.event.inputs.environment }}
+
+    
+
+    steps:
+
+      - name: Configure AWS credentials
+
+        uses: aws-actions/configure-aws-credentials@v4
+
+        with:
+
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+          aws-region: us-east-1
+
+      
+
+      - name: Login to Amazon ECR
+
+        id: login-ecr
+
+        uses: aws-actions/amazon-ecr-login@v2
+
+      
+
+      - name: Update task definition
+
+        run: |
+
+          CLUSTER="${{ github.event.inputs.environment }}-cluster"
+
+          SERVICE="github-actions-demo"
+
+          IMAGE="${{ steps.login-ecr.outputs.registry }}/github-actions-demo:${{ github.event.inputs.version }}"
+
+          
+
+          # Get current task definition
+
+          aws ecs describe-task-definition --task-definition ${SERVICE}-${{ github.event.inputs.environment }} --query 'taskDefinition' > task-definition.json
+
+          
+
+          # Update container image
+
+          jq --arg IMAGE "$IMAGE" '.containerDefinitions[0].image = $IMAGE' task-definition.json > new-task-definition.json
+
+          
+
+          # Register new task definition
+
+          NEW_TASK_DEF=$(aws ecs register-task-definition --cli-input-json file://new-task-definition.json --query 'taskDefinition.taskDefinitionArn' --output text)
+
+          
+
+          # Update service
+
+          aws ecs update-service --cluster $CLUSTER --service $SERVICE --task-definition $NEW_TASK_DEF --force-new-deployment
+
+      
+
+      - name: Wait for rollback to complete
+
+        run: |
+
+          CLUSTER="${{ github.event.inputs.environment }}-cluster"
+
+          SERVICE="github-actions-demo"
+
+          aws ecs wait services-stable --cluster $CLUSTER --services $SERVICE
+
+      
+
+      - name: Verify rollback
+
+        run: |
+
+          CLUSTER="${{ github.event.inputs.environment }}-cluster"
+
+          SERVICE="github-actions-demo"
+
+          ENDPOINT=$(aws ecs describe-services --cluster $CLUSTER --services $SERVICE --query 'services[0].loadBalancers[0].targetGroupArn' --output text | xargs aws elbv2 describe-target-groups --target-group-arns --query 'TargetGroups[0].LoadBalancerArns[0]' --output text | xargs aws elbv2 describe-load-balancers --load-balancer-arns --query 'LoadBalancers[0].DNSName' --output text)
+
+          
+
+          PROTOCOL="http"
+
+          if [[ "${{ github.event.inputs.environment }}" == "production" ]]; then
+
+            PROTOCOL="https"
+
+          fi
+
+          
+
+          echo "Waiting for service to be available..."
+
+          timeout 300 bash -c 'while [[ "$(curl -s -o /dev/null -w ''%{http_code}'' '$PROTOCOL'://$0/api/status)" != "200" ]]; do sleep 5; done' $ENDPOINT
+
+          
+
+          echo "Service is available at $PROTOCOL://$ENDPOINT"
+
+          curl -s $PROTOCOL://$ENDPOINT/api/status
+
+      
+
+      - name: Create rollback record
+
+        run: |
+
+          echo "Rollback to version ${{ github.event.inputs.version }} in ${{ github.event.inputs.environment }} completed at $(date)" >> rollback-history.txt
+
+          echo "Performed by: ${{ github.actor }}" >> rollback-history.txt
+
+          echo "Workflow: ${{ github.workflow }}" >> rollback-history.txt
+
+          echo "Run ID: ${{ github.run_id }}" >> rollback-history.txt
+
+          echo "---" >> rollback-history.txt
+
+      
+
+      - name: Upload rollback record
+
+        uses: actions/upload-artifact@v4
+
+        with:
+
+          name: rollback-record
+
+          path: rollback-history.txt
